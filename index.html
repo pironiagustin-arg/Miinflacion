@@ -5220,6 +5220,15 @@ async function compartirInflacion() {
 }
 function _rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 
+// Enlaces directos a las páginas legales (los usa la pantalla de Google al iniciar sesión)
+window.addEventListener('load', () => {
+  const h = location.hash;
+  if (h === '#privacidad' || h === '#terminos') setTimeout(() => {
+    document.querySelector('[data-panel=legal]')?.click();
+    if (h === '#terminos' && typeof switchLegalTab === 'function') switchLegalTab('tyc');
+  }, 700);
+});
+
 // ── Inflación esperada: REM del BCRA, analistas "Top 10" ──
 // El BCRA encuesta todos los meses a ~45 consultoras y bancos, y rankea a los 10 que
 // mejor vienen pronosticando. Mostramos su mediana y la mitad central de sus
