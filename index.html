@@ -7679,6 +7679,8 @@ function showAuthModal(tab) {
   if (!modal) return;
   modal.style.display = 'flex';
   switchModalTab(tab || 'register');
+  // El botón de Google se dibuja al ancho real del modal ya visible
+  if (window.google?.accounts?.id) requestAnimationFrame(() => { try { _renderGsiBotones(); } catch (_) {} });
 }
 
 function hideAuthModal() {
