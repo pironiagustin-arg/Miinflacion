@@ -8,13 +8,13 @@
 <!-- Open Graph / redes sociales -->
 <meta property="og:title" content="Mi Inflación — Calculadora de Inflación Personal">
 <meta property="og:description" content="Calculá tu inflación personal según lo que vos gastás cada mes, comparada en tiempo real contra el IPC oficial del INDEC.">
-<meta property="og:image" content="https://miinflacion-gamma.vercel.app/og-image.png">
-<meta property="og:url" content="https://miinflacion-gamma.vercel.app">
+<meta property="og:image" content="https://miinflacion-eta.vercel.app/og-image.png">
+<meta property="og:url" content="https://miinflacion-eta.vercel.app">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Mi Inflación — Calculadora de Inflación Personal">
 <meta name="twitter:description" content="Calculá tu inflación personal según lo que vos gastás cada mes, comparada en tiempo real contra el IPC oficial del INDEC.">
-<meta name="twitter:image" content="https://miinflacion-gamma.vercel.app/og-image.png">
+<meta name="twitter:image" content="https://miinflacion-eta.vercel.app/og-image.png">
 <!-- Supabase SDK -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4317,8 +4317,8 @@ const CATS = [
 // ═══════════════════════════════════════════════════════════════
 // SUPABASE CONFIG — reemplazá con tus datos reales de Supabase
 // ═══════════════════════════════════════════════════════════════
-const SUPABASE_URL  = 'https://jpmphuqutcwqbcqdaayk.supabase.co';
-const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpwbXBodXF1dGN3cWJjcWRhYXlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5OTA1MDcsImV4cCI6MjA5NzU2NjUwN30.SY__v57oSw0H71tHWr9UCW3qBLJhH2vBrP5gqqEQFUQ';
+const SUPABASE_URL  = 'https://amkzcednpjkhnqejttio.supabase.co';
+const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFta3pjZWRucGpraG5xZWp0dGlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3MTY4NjQsImV4cCI6MjA5NzI5Mjg2NH0.P5_GMgGFCHIaZzPvLxszOfUTd1TxeQHLLGzaC3YJUiw';
 const _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ── Auth state global ──
@@ -7984,8 +7984,7 @@ const CAT_LABELS = {
 let _macroCache = null;
 let _macroCacheTime = 0;
 const MACRO_CACHE_TTL = 5 * 60 * 1000;
-const MACRO_PROXY = 'https://jpmphuqutcwqbcqdaayk.supabase.co/functions/v1/bright-responder';
-const DATA912_PROXY = 'https://jpmphuqutcwqbcqdaayk.supabase.co/functions/v1/data912-proxy';
+const MACRO_PROXY = 'https://miinflacion-eta.vercel.app/api/macro';
 
 async function fetchMacro() {
   const now = Date.now();
@@ -8123,12 +8122,14 @@ function applyMacroData(data) {
   }
 
   // Riesgo país
-  const rVal = data.riesgo ? (typeof data.riesgo === 'number' ? data.riesgo : (data.riesgo?.valor ?? 437)) : 437;
-  const rv = Math.round(rVal);
-  setMacroWithDelta('mc-riesgo', rv.toLocaleString('es-AR'), rv);
-  renderSparkline('mc-riesgo-spark', getMacroHistory('mc-riesgo'), 'var(--purple)');
-  const miniRiesgoEl = document.getElementById('mini-riesgo');
-  if (miniRiesgoEl) miniRiesgoEl.textContent = rv.toLocaleString('es-AR');
+  const rVal = data.riesgo ? (typeof data.riesgo === 'number' ? data.riesgo : (data.riesgo?.valor ?? null)) : null;
+  if (rVal != null) {
+    const rv = Math.round(rVal);
+    setMacroWithDelta('mc-riesgo', rv.toLocaleString('es-AR'), rv);
+    renderSparkline('mc-riesgo-spark', getMacroHistory('mc-riesgo'), 'var(--purple)');
+    const miniRiesgoEl = document.getElementById('mini-riesgo');
+    if (miniRiesgoEl) miniRiesgoEl.textContent = rv.toLocaleString('es-AR');
+  } else setMacro('mc-riesgo', '—', '');
 
   document.querySelectorAll('.macro-card.loading').forEach(c => c.classList.remove('loading'));
 }
@@ -10394,23 +10395,13 @@ async function consultarBCRA() {
   btn.disabled = true;
 
   try {
-    // Proxy via Edge Function para no exponer el CUIT en URLs públicas
-    const res = await fetch(
-      'https://jpmphuqutcwqbcqdaayk.supabase.co/functions/v1/bright-responder?action=deudores&cuit=' + cuit
-    );
-    const data = await res.json();
-
+    // Consulta directa a la API pública del BCRA (Central de Deudores)
+    await consultarBCRADirecto(cuit, resultEl);
     loadingEl.style.display = 'none';
     resultEl.style.display = 'block';
-
-    if (data.errorMessage || data.error) {
-      // Si el proxy no soporta deudores todavía, ir directo a la API del BCRA
-      await consultarBCRADirecto(cuit, resultEl);
-      return;
-    }
-    renderBCRAResult(data, resultEl);
   } catch(e) {
-    await consultarBCRADirecto(cuit, resultEl);
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = '<div class="tr-empty">No se pudo consultar al BCRA ahora. Probá de nuevo en unos minutos.</div>';
   } finally {
     loadingEl.style.display = 'none';
     btn.disabled = false;
